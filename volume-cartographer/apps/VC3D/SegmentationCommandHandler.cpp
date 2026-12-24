@@ -1033,6 +1033,12 @@ void SegmentationCommandHandler::onNeighborCopyRequested(const QString& segmentI
             }
         }
     }
+    // Without grids the tracer has nothing tying the surface to the scan.
+    if (refine["normal_grid_path"].toString().isEmpty()) {
+        QMessageBox::warning(_parentWidget, tr("Error"),
+                             tr("No normal grid is available to refine the copy."));
+        return;
+    }
 
     QJsonObject params;
     params["normal_grid_path"] = normalGridPath;
@@ -1237,6 +1243,11 @@ bool SegmentationCommandHandler::startResumeLocalGrowPatchImpl(
 
     const QJsonObject paramsJson =
         buildResumeLocalParamsJson(params.paramOverrides);
+    // Without grids the tracer has nothing tying the surface to the scan.
+    if (paramsJson["normal_grid_path"].toString().isEmpty()) {
+        return fail(tr("No normal grid is available for resume-opt local GrowPatch."),
+                    CommandLaunchError::InvalidState);
+    }
 
     auto paramsFile = std::make_unique<QTemporaryFile>(
         QDir::temp().filePath("growpatch_resume_local_XXXXXX.json"));
