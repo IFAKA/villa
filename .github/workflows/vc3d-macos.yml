@@ -59,7 +59,11 @@ jobs:
   build-macos:
     name: Build + package (Homebrew LLVM, arm64)
     if: github.event_name != 'pull_request'
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-14, macos-26]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 180
     env:
       AGENTS_AGENT_MODE: '1'
@@ -115,7 +119,7 @@ jobs:
       - name: Upload app artifact
         uses: actions/upload-artifact@v4
         with:
-          name: VC3D-macos-app
+          name: VC3D-macos-app-${{ matrix.os }}
           path: |
             volume-cartographer/build-macos/VC3D-*-macos-*.dmg
             volume-cartographer/build-macos/VC3D-*-macos-*.zip
@@ -241,7 +245,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: VC3D-macos-crash-reports
+          name: VC3D-macos-crash-reports-${{ matrix.os }}
           path: |
             ~/Library/Logs/DiagnosticReports/VC3D*
             ~/Library/Logs/DiagnosticReports/flatboi*
