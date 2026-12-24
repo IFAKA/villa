@@ -646,14 +646,6 @@ void SegmentationCommandHandler::onGrowSegmentFromSegment(const std::string& seg
     // The dialog collects inputs; startRunTrace owns validation and launch.
     const auto stored = requireStoredSurface(segmentId, true, true);
     if (!stored) return;
-    if (_state && _state->currentVolume() && _state->currentVolume()->isRemote()) {
-        QMessageBox::warning(
-            _parentWidget,
-            tr("Unsupported Remote Volume"),
-            tr("Run Trace uses vc_grow_seg_from_segments, which accepts only local volumes. "
-               "The remote volume locator was not modified or passed to the tool."));
-        return;
-    }
 
     const std::filesystem::path jsonParamsPath =
         std::filesystem::path(_state->projectDirectory().toStdString()) / "trace_params.json";
@@ -716,12 +708,6 @@ bool SegmentationCommandHandler::startRunTraceImpl(
     }
     if (_cmdRunner->isRunning()) {
         setErr(tr("A command line tool is already running."), CommandLaunchError::Busy);
-        return false;
-    }
-    if (_state->currentVolume()->isRemote()) {
-        setErr(tr("Run Trace uses vc_grow_seg_from_segments, which accepts only "
-                  "local volumes (remote current volume rejected)."),
-               CommandLaunchError::RemoteVolume);
         return false;
     }
     if (params.sourceTag.isEmpty() || params.outputTag.isEmpty()) {
@@ -1860,9 +1846,6 @@ bool SegmentationCommandHandler::startAlphaCompRefineImpl(
         return fail(tr("%1 is not a volume of this project.").arg(QString::fromStdString(sampledVolume)));
     }
     const auto sampled = _state->vpkg()->volume(sampledVolume);
-    if (sampled->isRemote()) {
-        return fail(tr("Alpha-comp refinement accepts only local volumes."), CommandLaunchError::RemoteVolume);
-    }
     const QString volumePath = vc3d::commandPathForVolume(sampled);
     // Return a typed launch error before the runner reaches its interactive
     // missing-tool warning. Tool::AlphaCompRefine launches vc_objrefine.
@@ -1899,9 +1882,11 @@ bool SegmentationCommandHandler::startAlphaCompRefineImpl(
             _alphaCompJob.reset();
         });
 
-    _cmdRunner->setStore(stored->store, stored->voxelScale);
+    // As for a render: the voxels of the volume the sampled one is kept in, at its level.
+    const auto target = vc::project::annotationVolume(_state->vpkg().get(), *sampled);
+    _cmdRunner->setStore(stored->store, target.scale);
     _cmdRunner->setObjRefineParams(volumePath, QString::fromStdString(stored->uuid), newName, paramsPath,
-                                   QString::fromStdString(sampledVolume));
+                                   QString::fromStdString(target.volume));
     _cmdRunner->setNextOmpThreads(params.ompThreads);
     const auto options = interactive
         ? CommandLineToolRunner::ExecutionOptions{}

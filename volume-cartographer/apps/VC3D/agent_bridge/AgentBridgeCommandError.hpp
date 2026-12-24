@@ -23,8 +23,6 @@ inline AgentBridgeError commandLaunchErrorToBridgeError(
     case CommandLaunchError::InputNotFound:
         data["kind"] = "file";
         return {-32007, "Required input not found", data};
-    case CommandLaunchError::RemoteVolume:
-        return {-32009, "Remote volume not supported", data};
     case CommandLaunchError::ToolUnavailable:
         return {-32006, "Command line tool unavailable", data};
     case CommandLaunchError::Busy:

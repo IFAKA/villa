@@ -497,6 +497,43 @@ private slots:
         QCOMPARE(value(args, "--voxel-scale"), QString("0.25"));
     }
 
+    // Run Trace and alpha-comp refinement open a streamed volume themselves: its
+    // address reaches the tool whole, working level included. Shell stand-ins
+    // take the tools' place unless the build has the real ones beside this test.
+    void traceAndRefineAcceptAStreamedVolume()
+    {
+#if defined(Q_OS_UNIX)
+        QTemporaryDir tools;
+        QVERIFY(tools.isValid());
+        for (const QString& name : {QStringLiteral("vc_grow_seg_from_segments"), QStringLiteral("vc_objrefine")}) {
+            QVERIFY(writeScript(tools.filePath(name), "exit 0\n"));
+        }
+        const QByteArray previousPath = qgetenv("PATH");
+        const auto restorePath = qScopeGuard([&] { qputenv("PATH", previousPath); });
+        qputenv("PATH", QFile::encodeName(tools.path()) + ':' + previousPath);
+
+        const QString volume = "s3://bucket/volume.zarr#vc-base-scale=1";
+        const QString params = tools.filePath("missing.json");
+        for (const auto tool : {CommandLineToolRunner::Tool::GrowSegFromSegment,
+                                CommandLineToolRunner::Tool::AlphaCompRefine}) {
+            CommandLineToolRunner runner(nullptr, {});
+            runner.setStore("objects.vcobj", 0.5);
+            if (tool == CommandLineToolRunner::Tool::GrowSegFromSegment) {
+                runner.setTraceParams(volume, "vol", "source", "trace", params, "src-uuid");
+            } else {
+                runner.setObjRefineParams(volume, "src-uuid", "refined", params, "vol");
+            }
+            QVERIFY(runner.argumentsForTesting(tool).contains(volume));
+
+            QSignalSpy finished(&runner, &CommandLineToolRunner::toolFinished);
+            QVERIFY(runner.execute(tool, CommandLineToolRunner::ExecutionOptions::silent()));
+            expectSingleCompletion(finished);
+        }
+#else
+        QSKIP("Shell stand-ins need a Unix shell.");
+#endif
+    }
+
     void createdSurfacesComeFromReportLines()
     {
         CommandLineToolRunner runner(nullptr, {});

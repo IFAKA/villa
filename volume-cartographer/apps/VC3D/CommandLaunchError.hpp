@@ -9,7 +9,6 @@ struct CommandLaunchError {
         SegmentNotFound,
         VolumeNotFound,
         InputNotFound,
-        RemoteVolume,
         ToolUnavailable,
         Busy,
     };

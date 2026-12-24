@@ -1,6 +1,5 @@
 #include "CommandLineToolRunner.hpp"
 
-#include <vc_reader/zarr.hpp>
 #include "ToolExecutable.hpp"
 #include "ToolOutput.hpp"
 #include <QDir>
@@ -186,16 +185,6 @@ bool CommandLineToolRunner::execute(Tool tool, ExecutionOptions options)
                 return false;
             }
             _volumePath = resolvedVolumePath;
-        }
-    }
-
-    if (tool == Tool::GrowSegFromSegment || tool == Tool::AlphaCompRefine) {
-        if (vcr::zarr::isRemote(_volumePath.trimmed().toStdString())) {
-            warn(
-                tr("Unsupported Remote Volume"),
-                tr("This command accepts only a local volume path. "
-                   "Remote locators are rejected without stripping selectors."));
-            return false;
         }
     }
 

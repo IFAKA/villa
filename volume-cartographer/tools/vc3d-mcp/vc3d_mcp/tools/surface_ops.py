@@ -85,7 +85,7 @@ async def vc3d_refine_segment_alpha_comp(
 ) -> dict[str, Any]:
     """Alpha-composite refinement of a segment (vc_objrefine), the headless twin
     of the "Alpha-comp refine" context-menu action. Asynchronous (a source:"tool"
-    job -- poll vc3d_job_status). No dialog is ever shown. Rejects remote volumes.
+    job -- poll vc3d_job_status). No dialog is ever shown.
 
     segment_id: id of the segment to refine.
     refine: run the refine pass (default true).
