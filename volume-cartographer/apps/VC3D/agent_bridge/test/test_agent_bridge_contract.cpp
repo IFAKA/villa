@@ -310,7 +310,6 @@ int main()
     const auto inputError = mapLaunchError(CommandLaunchError::InputNotFound);
     CHECK(inputError.code == -32007);
     CHECK(inputError.data.value("kind").toString() == QLatin1String("file"));
-    CHECK(mapLaunchError(CommandLaunchError::RemoteVolume).code == -32009);
     CHECK(mapLaunchError(CommandLaunchError::ToolUnavailable).code == -32006);
     const auto busyError = mapLaunchError(CommandLaunchError::Busy);
     CHECK(busyError.code == -32004);

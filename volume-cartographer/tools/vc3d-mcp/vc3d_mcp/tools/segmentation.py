@@ -260,8 +260,8 @@ async def vc3d_run_trace(
     (a source:"tool" job -- poll vc3d_job_status). param_overrides is merged
     over <project directory>/trace_params.json. The trace grows along the surfaces tagged
     source_tag; its surfaces are tagged output_tag and their UUIDs are the
-    finished job's output. Rejects remote volumes. Returns {"jobId", "kind":
-    "tracer.run_trace", "source": "tool"}.
+    finished job's output. Returns {"jobId", "kind": "tracer.run_trace",
+    "source": "tool"}.
 
     wait: if true (MCP-server-side only), block until the job finishes
     (30-minute cap) and return the terminal job.status inline."""
