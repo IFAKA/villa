@@ -21,6 +21,7 @@
 #include <set>
 
 #include <vc_object_store/geometry/VertexIndex.hpp>
+#include "vc/core/types/Volume.hpp"
 #include "vc/core/util/OpenCvCompat.hpp"
 #include "vc/core/util/Surface.hpp"
 #include "vc/core/util/StoreToolOptions.hpp"
@@ -1166,12 +1167,20 @@ int main(int argc, char *argv[])
     };
     params["tgt_dir"] = tgt_dir.string();
 
-    // The volume's physical level 0, wherever its pyramid puts it.
-    const auto pyramid = vcr::zarr::pyramidLevels(vol_path.string(), {});
-    const auto level0It = std::find_if(pyramid.begin(), pyramid.end(), [](const auto& level) { return level.level == 0; });
-    if (level0It == pyramid.end())
-        throw std::runtime_error("no pyramid level 0 in " + vol_path.string());
-    const auto& level0 = level0It->meta;
+    // Only a remote volume opens through Volume: its credentials, and the working
+    // level its locator may select (#vc-base-scale=N), whose voxels the surfaces are in.
+    const auto remote_volume = vcr::zarr::isRemote(vol_path.string()) ? Volume::Open(vol_path.string()) : nullptr;
+    vcr::zarr::ArrayMeta level0;
+    if (remote_volume) {
+        level0 = remote_volume->openLevel(0).meta;
+    } else {
+        // The volume's physical level 0, wherever its pyramid puts it.
+        const auto pyramid = vcr::zarr::pyramidLevels(vol_path.string(), {});
+        const auto level0It = std::find_if(pyramid.begin(), pyramid.end(), [](const auto& level) { return level.level == 0; });
+        if (level0It == pyramid.end())
+            throw std::runtime_error("no pyramid level 0 in " + vol_path.string());
+        level0 = level0It->meta;
+    }
     const std::vector<size_t> shape(level0.shape.begin(), level0.shape.end());
     std::cout << "zarr dataset size for scale group 0 " << shape << std::endl;
     std::cout << "chunk shape shape "
@@ -1182,7 +1191,9 @@ int main(int argc, char *argv[])
     // only through an acquisition record is not read as 0.
     // 0 still means unknown, and every cm^2 below is then reported as null.
     float voxelsize = 0.0f;
-    if (const auto resolved = vcr::zarr::storeVoxelSizeUm(vol_path.string())) {
+    if (remote_volume) {
+        voxelsize = static_cast<float>(remote_volume->voxelSize());
+    } else if (const auto resolved = vcr::zarr::storeVoxelSizeUm(vol_path.string())) {
         voxelsize = static_cast<float>(*resolved);
     }
     std::cout << "voxelsize: " << voxelsize << std::endl;

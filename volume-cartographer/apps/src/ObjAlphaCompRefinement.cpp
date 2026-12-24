@@ -519,8 +519,9 @@ int main(int argc, char *argv[])
     vcr::zarr::LevelPlacement base;
     try {
         const auto volume = Volume::Open(vol_path.string());
-        opened = volume->openPhysicalLevel(level);
-        base = level == 0 ? opened->placement : volume->openPhysicalLevel(0).placement;
+        // Levels count from the volume's working level, whose voxels the surface is in.
+        opened = volume->openLevel(level);
+        base = level == 0 ? opened->placement : volume->openLevel(0).placement;
     } catch (const std::exception& e) {
         std::cerr << "Error: dataset group " << cfg.dataset_group << ": " << e.what() << std::endl;
         return EXIT_FAILURE;
