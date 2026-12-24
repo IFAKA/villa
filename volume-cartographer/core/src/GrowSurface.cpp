@@ -83,7 +83,8 @@ static bool looks_like_resume_surface(const QuadSurface* surf, const nlohmann::j
     if (meta.contains("vc_grow_seg_from_segments_params")) {
         return true;
     }
-    if (meta.value("source", std::string{}) == "vc_grow_seg_from_segments") {
+    // Imported surfaces hold an object here, not a tool name.
+    if (meta.value("source", nlohmann::json()) == "vc_grow_seg_from_segments") {
         return true;
     }
     return false;

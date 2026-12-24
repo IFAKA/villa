@@ -381,6 +381,7 @@ TEST_CASE("vc_grow_seg_from_segments grows a stored surface from stored sources"
         auto txn = db.write();
         for (const auto& [uuid, surface] : {std::pair{uuidA, &a}, std::pair{uuidB, &b}}) {
             ObjectRecord record; record.uuid = uuid; record.kind = "surface"; record.tags = {"source"};
+            record.meta = R"({"source": {}})"; // as an import leaves it
             db.upsertObject(txn, record);
             db.putGeometry(txn, uuid, quad_surface_geometry(*surface));
         }
