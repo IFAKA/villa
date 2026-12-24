@@ -24,7 +24,7 @@ on:
       - 'volume-cartographer/**'
       - '.github/workflows/vc3d-macos.yml'
   push:
-    branches: [main]
+    branches: [mac-test-build]
   release:
     types: [published]
   workflow_dispatch:
