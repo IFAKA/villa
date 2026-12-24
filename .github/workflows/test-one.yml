@@ -1,0 +1,47 @@
+name: Store mode test, before and after
+on:
+  push:
+    branches: [mac-test-build]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        fix: [before, after]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    container:
+      image: ghcr.io/scrollprize/villa/volume-cartographer@sha256:9407753393547c422c9689cb8da6b6f4415cc91ad8fa4d89eb476a3df540d7f8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            volume-cartographer
+            vc_object_store
+            vc_reader
+      - name: Install shared build dependencies
+        env:
+          AGENTS_ALLOW_INSTALL: '1'
+        run: bash volume-cartographer/scripts/install_build_deps.sh minimal-build
+      - name: Take the fix out again
+        if: matrix.fix == 'before'
+        run: |
+          sed -i 's/meta.value("source", nlohmann::json())/meta.value("source", std::string{})/' volume-cartographer/core/src/GrowSurface.cpp
+          grep -n 'std::string{}) == "vc_grow_seg_from_segments"' volume-cartographer/core/src/GrowSurface.cpp
+      - name: Build the test and its tools
+        working-directory: volume-cartographer
+        run: |
+          cmake -S . -B build/t -G Ninja -DCMAKE_BUILD_TYPE=QuickBuild \
+            -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_Fortran_COMPILER=flang \
+            -DVC_QUICKBUILD_OPT_LEVEL=0 -DVC_TESTING=ON -DVC_BUILD_APPS=ON -DVC_BUILD_FLATBOI=OFF
+          cmake --build build/t --target test_tool_store_modes --parallel 4
+      - name: Run it
+        shell: bash
+        working-directory: volume-cartographer
+        run: |
+          code=0
+          ctest --test-dir build/t --output-on-failure --no-tests=error -R '^test_tool_store_modes$' || code=$?
+          echo "RESULT ${{ matrix.fix }}: ctest exit $code"
+          if [ "${{ matrix.fix }}" = before ]; then [ "$code" != 0 ]; else [ "$code" = 0 ]; fi
