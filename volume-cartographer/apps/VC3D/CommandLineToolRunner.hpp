@@ -132,6 +132,7 @@ public:
 
 #ifdef VC_TESTING
     QStringList argumentsForTesting(Tool tool) { return vc3d::ToolProcess::arguments(launchFor(tool)); }
+    bool dropsOwnOmpLimitForTesting(Tool tool) { return launchFor(tool).dropOwnOmpLimit; }
 #endif
 
     // Valid while toolFinished is being delivered for the completed process.
