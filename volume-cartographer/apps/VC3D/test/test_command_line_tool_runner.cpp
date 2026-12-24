@@ -315,6 +315,18 @@ private slots:
         QCOMPARE(run(true, -1), QByteArray("1"));
     }
 
+    // Renders and surface refinement split their work over independent points
+    // and use every core. The tracers do not scale and keep the limit.
+    void rendersAndRefinementDropTheOwnOmpLimit()
+    {
+        CommandLineToolRunner runner(nullptr, {});
+        using Tool = CommandLineToolRunner::Tool;
+        QVERIFY(runner.dropsOwnOmpLimitForTesting(Tool::RenderTifXYZ));
+        QVERIFY(runner.dropsOwnOmpLimitForTesting(Tool::AlphaCompRefine));
+        QVERIFY(!runner.dropsOwnOmpLimitForTesting(Tool::GrowSegFromSegment));
+        QVERIFY(!runner.dropsOwnOmpLimitForTesting(Tool::NeighborCopy));
+    }
+
     // In the Linux AppImage (APPDIR set, glibc bundled) a bundled tool starts
     // through the bundled loader in usr/lib (vc3d::kAppImageLoaderName), as
     // AppRun starts it; any other executable starts directly. Shell stand-ins
