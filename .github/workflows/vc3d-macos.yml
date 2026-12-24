@@ -59,7 +59,7 @@ jobs:
   build-macos:
     name: Build + package (Homebrew LLVM, arm64)
     if: github.event_name != 'pull_request'
-    runs-on: blacksmith-6vcpu-macos-15
+    runs-on: macos-15
     timeout-minutes: 180
     env:
       AGENTS_AGENT_MODE: '1'
