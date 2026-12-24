@@ -15,6 +15,7 @@
 
 #include "CWindow.hpp"
 #include "SshPrompts.hpp"
+#include "ToolProcess.hpp"
 #include "agent_bridge/AgentBridgeServer.hpp"
 #include "VCSettings.hpp"
 #include "vc/core/Version.hpp"
@@ -80,7 +81,10 @@ static void setThreadPoliciesEarly()
     // spin-waiting with sched_yield.  overwrite=1 is intentional —
     // spin-waiting on 500+ OMP threads kills the machine.
     vcSetEnv("OMP_WAIT_POLICY", "passive", 1);
-    vcSetEnv("OMP_NUM_THREADS", "1", 0);       // limit OpenMP parallelism
+    if (!std::getenv("OMP_NUM_THREADS")) {
+        vcSetEnv("OMP_NUM_THREADS", "1", 1);   // limit OpenMP parallelism
+        vcSetEnv(vc3d::kOwnOmpLimitVariable, "1", 1);  // ours, not the user's (ToolProcess)
+    }
     vcSetEnv("KMP_BLOCKTIME", "0", 1);         // LLVM/Intel OpenMP: sleep immediately
     vcSetEnv("KMP_AFFINITY", "disabled", 0);   // skip sched_setaffinity per fork/join
     vcSetEnv("OPENBLAS_NUM_THREADS", "1", 0);
@@ -243,7 +247,8 @@ auto main(int argc, char* argv[]) -> int
     // threads stay at one thread too and explicit num_threads clauses still
     // apply. Child processes do not inherit this default; the tools VC3D starts
     // get the OMP_NUM_THREADS that setThreadPoliciesEarly() exports, unless
-    // their dialog sets a thread count.
+    // their dialog sets a thread count or they drop it
+    // (ToolProcess::Launch::dropOwnOmpLimit).
     if (auto fn = reinterpret_cast<void(*)(const char*)>(dlsym(RTLD_DEFAULT, "kmp_set_defaults")))
         fn("OMP_NUM_THREADS=1");
 

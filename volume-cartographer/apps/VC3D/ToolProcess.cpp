@@ -112,7 +112,10 @@ bool ToolProcess::start(const Launch& launch)
         executable_, QDateTime::currentDateTime().toString(Qt::ISODate), command_));
 
     auto environment = QProcessEnvironment::systemEnvironment();
+    const auto ownOmpLimit = QString::fromLatin1(kOwnOmpLimitVariable);
     if (launch.ompThreads > 0) environment.insert(QStringLiteral("OMP_NUM_THREADS"), QString::number(launch.ompThreads));
+    else if (launch.dropOwnOmpLimit && environment.contains(ownOmpLimit)) environment.remove(QStringLiteral("OMP_NUM_THREADS"));
+    environment.remove(ownOmpLimit);
     for (const auto& key : launch.environment.keys()) {
         environment.insert(key, launch.environment.value(key));
         log(QStringLiteral("ENV: %1=%2\n").arg(key, launch.secretVariables.contains(key) ? QStringLiteral("<set>")

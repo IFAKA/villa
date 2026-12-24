@@ -270,6 +270,51 @@ private slots:
         QCOMPARE(second.readAll(), QByteArray("17"));
     }
 
+    // VC3D limits itself to one OpenMP thread through OMP_NUM_THREADS. A launch
+    // with dropOwnOmpLimit does not inherit that limit, but keeps a value the
+    // user exported and a thread count set for the run.
+    void ownOmpLimitIsDroppedOnRequest()
+    {
+        const auto previous = QProcessEnvironment::systemEnvironment();
+        const auto restore = qScopeGuard([&] {
+            for (const char* name : {"OMP_NUM_THREADS", vc3d::kOwnOmpLimitVariable}) {
+                if (previous.contains(name)) {
+                    qputenv(name, previous.value(name).toUtf8());
+                } else {
+                    qunsetenv(name);
+                }
+            }
+        });
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString outputPath = directory.filePath("omp.txt");
+
+        const auto run = [&](bool dropOwnOmpLimit, int ompThreads) {
+            QFile::remove(outputPath);
+            vc3d::ToolProcess process;
+            QSignalSpy finished(&process, &vc3d::ToolProcess::finished);
+            vc3d::ToolProcess::Launch launch;
+            launch.tool = helperProgram();
+            launch.args = helperArguments("write-omp", outputPath);
+            launch.dropOwnOmpLimit = dropOwnOmpLimit;
+            launch.ompThreads = ompThreads;
+            if (!process.start(launch) || !QTest::qWaitFor([&] { return finished.count() == 1; }, 5000)) {
+                return QByteArray("failed");
+            }
+            QFile output(outputPath);
+            return output.open(QIODevice::ReadOnly) ? output.readAll() : QByteArray("no output");
+        };
+
+        qputenv("OMP_NUM_THREADS", "1");
+        qputenv(vc3d::kOwnOmpLimitVariable, "1");
+        QCOMPARE(run(true, -1), QByteArray());
+        QCOMPARE(run(true, 3), QByteArray("3"));
+        QCOMPARE(run(false, -1), QByteArray("1"));
+
+        qunsetenv(vc3d::kOwnOmpLimitVariable);
+        QCOMPARE(run(true, -1), QByteArray("1"));
+    }
+
     // In the Linux AppImage (APPDIR set, glibc bundled) a bundled tool starts
     // through the bundled loader in usr/lib (vc3d::kAppImageLoaderName), as
     // AppRun starts it; any other executable starts directly. Shell stand-ins

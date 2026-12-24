@@ -22,6 +22,10 @@ inline constexpr const char* kAppImageLoaderName = "ld-linux-aarch64.so.1";
 inline constexpr const char* kAppImageLoaderName = "ld-linux-x86-64.so.2";
 #endif
 
+// Set by VCAppMain when OMP_NUM_THREADS holds VC3D's own limit of one thread
+// and not a value the user exported.
+inline constexpr const char* kOwnOmpLimitVariable = "VC3D_OWN_OMP_LIMIT";
+
 // One run of a command-line tool: VC3D's only way of launching one. Resolves
 // the executable, applies the run's environment, logs the run, splits its
 // merged output into lines, collects the surfaces it reports, and delivers
@@ -42,6 +46,9 @@ public:
         double voxelScale = 1;
         // OMP_NUM_THREADS for the run, when positive.
         int ompThreads = -1;
+        // Without `ompThreads`, start the tool without the one-thread limit
+        // VC3D sets for itself. An OMP_NUM_THREADS the user exported stays.
+        bool dropOwnOmpLimit = false;
         // Variables added to the system environment.
         QProcessEnvironment environment;
         // Names of variables in `environment` logged as "<set>" (credentials).
